@@ -77,7 +77,7 @@ jobs:
           args=()
           for a in "\$@"; do
             case "\$a" in
-              -lrt|-lX11|-lasound|-lpthread|-msse|-msse2|-mfpmath=*|-m32|-m64|-march=*|-mtune=*) continue ;;
+              -lrt|-lX11|-lasound|-lpthread|-msse*|-mavx*|-mno-*|-mssse3|-mmmx|-mfpmath=*|-m32|-m64|-march=*|-mtune=*) continue ;;
               -I/usr/include*|-I/usr/local/include*|-L/usr/*|-Wl,-rpath*|-Wl,--as-needed) continue ;;
             esac
             args+=("\$a")
@@ -87,15 +87,18 @@ jobs:
             exec \$CLANG -shared -fPIC "\${args[@]}" -L$SDLB -lSDL2 -llog -landroid -lm -ldl
           else
             exec \$CLANG -fPIC -O2 -DUSE_GLES2 -Dmain=SDL_main -fvisibility=default \
-              -Wno-error -Wno-implicit-function-declaration -Wno-int-conversion \
-              -Wno-incompatible-pointer-types "\${args[@]}"
+              "\${args[@]}" \
+              -Wno-error -Wno-error=vla -Wno-vla -Wno-implicit-function-declaration \
+              -Wno-int-conversion -Wno-incompatible-pointer-types
           fi
           EOF2
           chmod +x fakebin/cc-android
 
           export PATH=$ROOT/fakebin:$PATH
 
-          make sdl-release CC=$ROOT/fakebin/cc-android -j4 2>&1 | tee build.log
+          make sdl-release CC=$ROOT/fakebin/cc-android \
+            DP_LINK_JPEG=dlopen DP_LINK_XMP=dlopen DP_LINK_ZLIB=shared \
+            -j4 2>&1 | tee build.log
 
           # Makefile nazywa wynik darkplaces-sdl
           BIN=$(find . -maxdepth 2 -name 'darkplaces-sdl' -type f | head -1)
