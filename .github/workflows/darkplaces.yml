@@ -94,6 +94,11 @@ jobs:
           EOF2
           chmod +x fakebin/cc-android
 
+          # lata kodu: sciezka GLES2 zapisuje do struktury oznaczonej const
+          grep -n 'mode->fullscreen = true;' vid_sdl.c || true
+          sed -i 's/\bmode->fullscreen = true;/((viddef_mode_t *)mode)->fullscreen = true;/g' vid_sdl.c
+          grep -n 'viddef_mode_t \*)mode' vid_sdl.c || true
+
           export PATH=$ROOT/fakebin:$PATH
 
           make sdl-release CC=$ROOT/fakebin/cc-android \
