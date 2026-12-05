@@ -50,6 +50,18 @@ jobs:
           mkdir -p sdlinc
           ln -sfn $SDLSRC/include sdlinc/SDL2
 
+          # tylko naglowki (ogg, vorbis, xmp, jpeg) - biblioteki silnik laduje dopiero w czasie dzialania
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libogg-dev libvorbis-dev libxmp-dev libjpeg-dev
+          mkdir -p dpinc
+          cp -r /usr/include/ogg /usr/include/vorbis dpinc/
+          cp /usr/include/xmp.h dpinc/ 2>/dev/null || true
+          for f in jpeglib.h jconfig.h jmorecfg.h jerror.h; do
+            pth=$(find /usr/include -name "$f" | head -1)
+            [ -n "$pth" ] && cp "$pth" dpinc/ || true
+          done
+          ls dpinc dpinc/ogg
+
           mkdir -p fakebin
 
           # sdl2-config zamiast systemowego (Makefile DarkPlaces go wywoluje)
@@ -86,7 +98,7 @@ jobs:
           if [ \$link = 1 ]; then
             exec \$CLANG -shared -fPIC "\${args[@]}" -L$SDLB -lSDL2 -llog -landroid -lm -ldl
           else
-            exec \$CLANG -fPIC -O2 -DUSE_GLES2 -Dmain=SDL_main -fvisibility=default \
+            exec \$CLANG -fPIC -O2 -DUSE_GLES2 -Dmain=SDL_main -fvisibility=default -I$ROOT/dpinc \
               "\${args[@]}" \
               -Wno-error -Wno-error=vla -Wno-vla -Wno-implicit-function-declaration \
               -Wno-int-conversion -Wno-incompatible-pointer-types
