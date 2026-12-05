@@ -89,7 +89,7 @@ jobs:
           args=()
           for a in "\$@"; do
             case "\$a" in
-              -lrt|-lX11|-lasound|-lpthread|-msse*|-mavx*|-mno-*|-mssse3|-mmmx|-mfpmath=*|-m32|-m64|-march=*|-mtune=*) continue ;;
+              -lrt|-lX11|-lasound|-lpthread|-msse*|-mavx*|-mno-*|-mssse3|-mmmx|-mfpmath=*|-m32|-m64|-march=*|-mtune=*|-DCONFIG_VIDEO_CAPTURE) continue ;;
               -I/usr/include*|-I/usr/local/include*|-L/usr/*|-Wl,-rpath*|-Wl,--as-needed) continue ;;
             esac
             args+=("\$a")
@@ -99,6 +99,7 @@ jobs:
             exec \$CLANG -shared -fPIC "\${args[@]}" -L$SDLB -lSDL2 -llog -landroid -lm -ldl
           else
             exec \$CLANG -fPIC -O2 -DUSE_GLES2 -Dmain=SDL_main -fvisibility=default -I$ROOT/dpinc \
+              -DGL_PIXEL_PACK_BUFFER=0x88EB -DGL_READ_ONLY=0x88B8 \
               "\${args[@]}" \
               -Wno-error -Wno-error=vla -Wno-vla -Wno-implicit-function-declaration \
               -Wno-int-conversion -Wno-incompatible-pointer-types
@@ -115,7 +116,11 @@ jobs:
 
           make sdl-release CC=$ROOT/fakebin/cc-android \
             DP_LINK_JPEG=dlopen DP_LINK_XMP=dlopen DP_LINK_ZLIB=shared \
-            -j4 2>&1 | tee build.log
+            -j4 2>&1 | tee build.log || {
+              echo "=== PIERWSZE BLEDY ==="
+              grep -n 'error:' build.log | head -40
+              exit 1
+            }
 
           # Makefile nazywa wynik darkplaces-sdl
           BIN=$(find . -maxdepth 2 -name 'darkplaces-sdl' -type f | head -1)
